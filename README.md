@@ -1,4 +1,8 @@
-# Tugas 1 & 2 Pemrograman Web Service
+# REST API Wilayah: Province, City, dan District
+
+Tugas 1 & 2 Pemrograman Web Service. REST API wilayah Indonesia (provinsi, kota/kabupaten, kecamatan) dengan Laravel 13.
+
+## Identitas
 
 - Nama: Rizky Ramadhan
 - NIM: 24010110082
@@ -9,34 +13,111 @@ Nomor provinsi = (dua digit terakhir NIM mod 38) + 1
 
 82 mod 38 = 6, lalu 6 + 1 = 7, yaitu **Bengkulu** (kode 17).
 
-## Endpoint City
+Data seeder berisi 4 kota/kabupaten Bengkulu (17.71, 17.01, 17.02, 17.03), masing-masing dengan 2 kecamatan.
 
-| Method | URL | Keterangan |
-|---|---|---|
-| GET | /api/cities | Daftar kota, paginasi 10, urut code |
-| GET | /api/provinces/{province}/cities | Daftar kota di satu provinsi |
-| GET | /api/cities/{city} | Detail kota beserta province |
-| POST | /api/cities | Tambah kota |
-| PUT/PATCH | /api/cities/{city} | Ubah kota |
-| DELETE | /api/cities/{city} | Hapus kota (409 jika masih punya kecamatan) |
+## Kebutuhan
 
-## Endpoint District
+- PHP 8.3 atau lebih baru
+- Composer
+- MySQL/MariaDB (misalnya lewat XAMPP)
 
-| Method | URL | Keterangan |
-|---|---|---|
-| GET | /api/districts | Daftar kecamatan, paginasi 10, urut code |
-| GET | /api/cities/{city}/districts | Daftar kecamatan di satu kota |
-| GET | /api/districts/{district} | Detail kecamatan beserta city |
-| POST | /api/districts | Tambah kecamatan |
-| PUT/PATCH | /api/districts/{district} | Ubah kecamatan |
-| DELETE | /api/districts/{district} | Hapus kecamatan |
-
-## Menjalankan Project
+## Instalasi
 
 ```bash
+git clone https://github.com/24010110082-Rizky/pws-24010110082.git
+cd pws-24010110082
 composer install
 cp .env.example .env
 php artisan key:generate
+```
+
+Buka `.env`, lalu atur koneksi database:
+
+```env
+DB_CONNECTION=mariadb
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=webservice-laravel
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+Jalankan migrasi dan isi data awal:
+
+```bash
 php artisan migrate:fresh --seed
 php artisan serve
 ```
+
+API berjalan di `http://127.0.0.1:8000`. Kirim header `Accept: application/json` pada setiap request.
+
+## Endpoint
+
+### Province
+
+| Method | URL | Keterangan | Status |
+|---|---|---|---|
+| GET | /api/provinces | Daftar provinsi | 200 |
+| GET | /api/provinces/{province} | Detail provinsi | 200 / 404 |
+| POST | /api/provinces | Tambah provinsi | 201 / 422 |
+| PUT/PATCH | /api/provinces/{province} | Ubah provinsi | 200 / 422 |
+| DELETE | /api/provinces/{province} | Hapus provinsi | 204 / 409 |
+
+### City
+
+| Method | URL | Keterangan | Status |
+|---|---|---|---|
+| GET | /api/cities | Daftar kota, paginasi 10, urut code | 200 |
+| GET | /api/provinces/{province}/cities | Daftar kota di satu provinsi | 200 / 404 |
+| GET | /api/cities/{city} | Detail kota beserta province | 200 / 404 |
+| POST | /api/cities | Tambah kota | 201 / 422 |
+| PUT/PATCH | /api/cities/{city} | Ubah kota (PUT lengkap, PATCH sebagian) | 200 / 422 |
+| DELETE | /api/cities/{city} | Hapus kota | 204 / 409 |
+
+### District
+
+| Method | URL | Keterangan | Status |
+|---|---|---|---|
+| GET | /api/districts | Daftar kecamatan, paginasi 10, urut code | 200 |
+| GET | /api/cities/{city}/districts | Daftar kecamatan di satu kota | 200 / 404 |
+| GET | /api/districts/{district} | Detail kecamatan beserta city | 200 / 404 |
+| POST | /api/districts | Tambah kecamatan | 201 / 422 |
+| PUT/PATCH | /api/districts/{district} | Ubah kecamatan (PUT lengkap, PATCH sebagian) | 200 / 422 |
+| DELETE | /api/districts/{district} | Hapus kecamatan | 204 |
+
+## Body Request
+
+| Endpoint | Field |
+|---|---|
+| POST /api/cities | `province_id`, `code` (maks 10, unik), `name` (maks 100) |
+| POST /api/districts | `city_id`, `code` (maks 10, unik), `name` (maks 100) |
+
+## Contoh Respons
+
+`GET /api/cities/1`
+
+```json
+{
+  "data": {
+    "id": 1,
+    "province_id": 3,
+    "code": "17.71",
+    "name": "Kota Bengkulu",
+    "province": { "id": 3, "code": "BKL", "name": "Bengkulu" },
+    "created_at": "...",
+    "updated_at": "..."
+  }
+}
+```
+
+## Respons Error
+
+| Kondisi | Status | Body |
+|---|---|---|
+| Validasi gagal | 422 | `{"message": "...", "errors": {"code": ["..."]}}` |
+| Data tidak ada | 404 | `{"message": "Data not found."}` |
+| URL tidak ada | 404 | `{"message": "Endpoint not found."}` |
+| Province masih punya City | 409 | `{"message": "Province still has cities."}` |
+| City masih punya District | 409 | `{"message": "City still has districts."}` |
+
+Penghapusan memakai soft delete: data hanya ditandai di kolom `deleted_at`.
