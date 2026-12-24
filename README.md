@@ -121,3 +121,47 @@ API berjalan di `http://127.0.0.1:8000`. Kirim header `Accept: application/json`
 | City masih punya District | 409 | `{"message": "City still has districts."}` |
 
 Penghapusan memakai soft delete: data hanya ditandai di kolom `deleted_at`.
+
+## Tugas 3: JWT dan Hak Akses
+
+### Akun uji
+
+| Email | Password | Role |
+|---|---|---|
+| admin@example.com | admin123 | admin |
+| operator@example.com | operator123 | operator |
+| user@example.com | user123 | user |
+
+### Tabel hak akses
+
+| Endpoint | Tanpa token | user | operator | admin |
+|---|---|---|---|---|
+| GET provinces, cities, districts | 401 | 200 | 200 | 200 |
+| POST, PUT, PATCH, DELETE /api/provinces | 401 | 403 | 403 | boleh |
+| POST, PUT, PATCH, DELETE /api/cities dan /api/districts | 401 | 403 | boleh | boleh |
+| POST /api/cities/{id}/restore dan /api/districts/{id}/restore | 401 | 403 | 403 | boleh |
+
+### Contoh restore berhasil (200)
+
+`POST /api/cities/7/restore` dengan token admin
+
+```json
+{
+  "data": {
+    "id": 7,
+    "province_id": 3,
+    "code": "97.97",
+    "name": "Kota",
+    "created_at": "2026-12-24T06:19:00.000000Z",
+    "updated_at": "2026-12-24T06:22:09.000000Z"
+  }
+}
+```
+
+### Contoh restore ditolak (409)
+
+`POST /api/cities/6/restore` setelah provinsinya dihapus
+
+```json
+{ "message": "Province is deleted." }
+```
