@@ -56,14 +56,29 @@ return [
          * Description rendered on the home page of the API documentation (`/docs/api`).
          */
         'description' => <<<'MD'
-            REST API data province, city, dan district untuk praktikum Pemrograman Web Service.
+            REST API data wilayah (province, city, district) untuk praktikum Pemrograman Web Service.
 
-            **Autentikasi:** login di `POST /auth/login`, lalu kirim token di header
-            `Authorization: Bearer <access_token>`. Token berlaku 60 menit.
+            ## Cara login
 
-            **Hak akses:** semua user yang login boleh membaca. Menambah, mengubah,
-            dan menghapus province hanya untuk admin. City dan district boleh dikelola
-            admin dan operator. Memulihkan city dan district yang terhapus hanya untuk admin.
+            Kirim `POST /auth/login` dengan `email` dan `password`. Balasannya berisi `access_token`.
+            Kirim token itu di setiap request berikutnya lewat header
+            `Authorization: Bearer <access_token>`. Token berlaku 60 menit dan bisa diperbarui
+            lewat `POST /auth/refresh`. Login dibatasi 5 percobaan per menit.
+
+            ## Hak akses
+
+            | Endpoint | Tanpa token | user | operator | admin |
+            |---|---|---|---|---|
+            | GET semua endpoint (province, city, district) | 401 | 200 | 200 | 200 |
+            | POST, PUT, PATCH, DELETE province | 401 | 403 | 403 | boleh |
+            | POST, PUT, PATCH, DELETE city dan district | 401 | 403 | boleh | boleh |
+            | POST restore city dan district | 401 | 403 | 403 | boleh |
+
+            ## Aturan data
+
+            - Penghapusan memakai soft delete, jadi data bisa dipulihkan admin lewat endpoint restore.
+            - Province yang masih punya city dan city yang masih punya district tidak boleh dihapus (409).
+            - City hanya bisa dipulihkan kalau province induknya aktif, dan district hanya kalau city induknya aktif (409).
             MD,
     ],
 

@@ -3,7 +3,7 @@
     "info": {
         "title": "Web Service Province",
         "version": "0.0.1",
-        "description": "REST API data province, city, dan district untuk praktikum Pemrograman Web Service.\n\n**Autentikasi:** login di `POST /auth/login`, lalu kirim token di header\n`Authorization: Bearer <access_token>`. Token berlaku 60 menit.\n\n**Hak akses:** semua user yang login boleh membaca. Menambah, mengubah,\ndan menghapus province hanya untuk admin. City dan district boleh dikelola\nadmin dan operator. Memulihkan city dan district yang terhapus hanya untuk admin."
+        "description": "REST API data wilayah (province, city, district) untuk praktikum Pemrograman Web Service.\n\n## Cara login\n\nKirim `POST /auth/login` dengan `email` dan `password`. Balasannya berisi `access_token`.\nKirim token itu di setiap request berikutnya lewat header\n`Authorization: Bearer <access_token>`. Token berlaku 60 menit dan bisa diperbarui\nlewat `POST /auth/refresh`. Login dibatasi 5 percobaan per menit.\n\n## Hak akses\n\n| Endpoint | Tanpa token | user | operator | admin |\n|---|---|---|---|---|\n| GET semua endpoint (province, city, district) | 401 | 200 | 200 | 200 |\n| POST, PUT, PATCH, DELETE province | 401 | 403 | 403 | boleh |\n| POST, PUT, PATCH, DELETE city dan district | 401 | 403 | boleh | boleh |\n| POST restore city dan district | 401 | 403 | 403 | boleh |\n\n## Aturan data\n\n- Penghapusan memakai soft delete, jadi data bisa dipulihkan admin lewat endpoint restore.\n- Province yang masih punya city dan city yang masih punya district tidak boleh dihapus (409).\n- City hanya bisa dipulihkan kalau province induknya aktif, dan district hanya kalau city induknya aktif (409)."
     },
     "servers": [
         {
@@ -218,6 +218,8 @@
         "/provinces/{province}/cities": {
             "get": {
                 "operationId": "city.byProvince",
+                "description": "City milik satu province, 10 data per halaman, diurutkan berdasarkan kode.\nProvince yang tidak ada dibalas 404. Boleh diakses semua user yang login.",
+                "summary": "Daftar city dalam satu province",
                 "tags": [
                     "City"
                 ],
@@ -229,6 +231,15 @@
                         "description": "The province ID",
                         "schema": {
                             "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Nomor halaman",
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
                         }
                     }
                 ],
@@ -384,9 +395,21 @@
         "/cities": {
             "get": {
                 "operationId": "cities.index",
-                "summary": "Display a listing of the resource",
+                "description": "Semua city, 10 data per halaman, diurutkan berdasarkan kode.\nBoleh diakses semua user yang login (user, operator, admin).",
+                "summary": "Daftar city",
                 "tags": [
                     "City"
+                ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Nomor halaman",
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    }
                 ],
                 "responses": {
                     "200": {
@@ -535,7 +558,8 @@
             },
             "post": {
                 "operationId": "cities.store",
-                "summary": "Store a newly created resource in storage",
+                "description": "Hanya untuk admin dan operator. Kode city harus unik dan province harus ada.",
+                "summary": "Tambah city",
                 "tags": [
                     "City"
                 ],
@@ -550,7 +574,7 @@
                     }
                 },
                 "responses": {
-                    "200": {
+                    "201": {
                         "description": "`CityResource`",
                         "content": {
                             "application/json": {
@@ -583,7 +607,8 @@
         "/cities/{city}": {
             "get": {
                 "operationId": "cities.show",
-                "summary": "Display the specified resource",
+                "description": "Menyertakan data province induknya. Boleh diakses semua user yang login.",
+                "summary": "Detail city",
                 "tags": [
                     "City"
                 ],
@@ -637,7 +662,8 @@
             },
             "put": {
                 "operationId": "cities.update",
-                "summary": "Update the specified resource in storage",
+                "description": "Hanya untuk admin dan operator. PUT wajib mengirim semua field,\nPATCH boleh sebagian.",
+                "summary": "Ubah city",
                 "tags": [
                     "City"
                 ],
@@ -697,7 +723,8 @@
             },
             "delete": {
                 "operationId": "cities.destroy",
-                "summary": "Remove the specified resource from storage",
+                "description": "Hanya untuk admin dan operator. Data tidak benar-benar dihapus (soft delete)\ndan bisa dipulihkan admin. City yang masih punya district tidak boleh dihapus.",
+                "summary": "Hapus city",
                 "tags": [
                     "City"
                 ],
@@ -717,18 +744,14 @@
                         "description": "No content"
                     },
                     "409": {
-                        "description": "An error",
+                        "description": "City masih punya district",
                         "content": {
                             "application/json": {
                                 "schema": {
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "description": "Error overview.",
-                                            "examples": [
-                                                "City still has districts."
-                                            ]
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -753,6 +776,8 @@
         "/cities/{id}/restore": {
             "post": {
                 "operationId": "city.restore",
+                "description": "Hanya untuk admin. Province induknya harus aktif.",
+                "summary": "Pulihkan city yang terhapus",
                 "tags": [
                     "City"
                 ],
@@ -786,18 +811,14 @@
                         }
                     },
                     "409": {
-                        "description": "An error",
+                        "description": "Province induknya masih terhapus",
                         "content": {
                             "application/json": {
                                 "schema": {
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "description": "Error overview.",
-                                            "examples": [
-                                                "Province is deleted."
-                                            ]
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -812,6 +833,24 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "404": {
+                        "description": "City tidak ada atau tidak sedang terhapus",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -819,6 +858,8 @@
         "/cities/{city}/districts": {
             "get": {
                 "operationId": "district.byCity",
+                "description": "District milik satu city, 10 data per halaman, diurutkan berdasarkan kode.\nCity yang tidak ada dibalas 404. Boleh diakses semua user yang login.",
+                "summary": "Daftar district dalam satu city",
                 "tags": [
                     "District"
                 ],
@@ -830,6 +871,15 @@
                         "description": "The city ID",
                         "schema": {
                             "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Nomor halaman",
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
                         }
                     }
                 ],
@@ -985,8 +1035,21 @@
         "/districts": {
             "get": {
                 "operationId": "districts.index",
+                "description": "Semua district, 10 data per halaman, diurutkan berdasarkan kode.\nBoleh diakses semua user yang login (user, operator, admin).",
+                "summary": "Daftar district",
                 "tags": [
                     "District"
+                ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Nomor halaman",
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    }
                 ],
                 "responses": {
                     "200": {
@@ -1135,6 +1198,8 @@
             },
             "post": {
                 "operationId": "districts.store",
+                "description": "Hanya untuk admin dan operator. Kode district harus unik dan city harus ada.",
+                "summary": "Tambah district",
                 "tags": [
                     "District"
                 ],
@@ -1149,7 +1214,7 @@
                     }
                 },
                 "responses": {
-                    "200": {
+                    "201": {
                         "description": "`DistrictResource`",
                         "content": {
                             "application/json": {
@@ -1182,6 +1247,8 @@
         "/districts/{district}": {
             "get": {
                 "operationId": "districts.show",
+                "description": "Menyertakan data city induknya. Boleh diakses semua user yang login.",
+                "summary": "Detail district",
                 "tags": [
                     "District"
                 ],
@@ -1235,6 +1302,8 @@
             },
             "put": {
                 "operationId": "districts.update",
+                "description": "Hanya untuk admin dan operator. PUT wajib mengirim semua field,\nPATCH boleh sebagian.",
+                "summary": "Ubah district",
                 "tags": [
                     "District"
                 ],
@@ -1294,6 +1363,8 @@
             },
             "delete": {
                 "operationId": "districts.destroy",
+                "description": "Hanya untuk admin dan operator. Data tidak benar-benar dihapus (soft delete)\ndan bisa dipulihkan admin.",
+                "summary": "Hapus district",
                 "tags": [
                     "District"
                 ],
@@ -1327,6 +1398,8 @@
         "/districts/{id}/restore": {
             "post": {
                 "operationId": "district.restore",
+                "description": "Hanya untuk admin. City induknya harus aktif.",
+                "summary": "Pulihkan district yang terhapus",
                 "tags": [
                     "District"
                 ],
@@ -1360,18 +1433,14 @@
                         }
                     },
                     "409": {
-                        "description": "An error",
+                        "description": "City induknya masih terhapus",
                         "content": {
                             "application/json": {
                                 "schema": {
                                     "type": "object",
                                     "properties": {
                                         "message": {
-                                            "type": "string",
-                                            "description": "Error overview.",
-                                            "examples": [
-                                                "City is deleted."
-                                            ]
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -1386,6 +1455,24 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "404": {
+                        "description": "District tidak ada atau tidak sedang terhapus",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     }
                 }
             }
