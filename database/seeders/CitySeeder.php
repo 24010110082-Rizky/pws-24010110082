@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use App\Models\City;
 use App\Models\Province;
 use Illuminate\Database\Seeder;
@@ -11,6 +12,8 @@ class CitySeeder extends Seeder
     /**
      * Run the database seeds.
      */
+    use WithoutModelEvents;
+    
     public function run(): void
     {
         $province = Province::where('code', 'BKL')->firstOrFail();

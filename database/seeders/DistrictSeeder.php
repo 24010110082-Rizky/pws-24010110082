@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use App\Models\City;
 use App\Models\District;
 use Illuminate\Database\Seeder;
@@ -11,6 +12,8 @@ class DistrictSeeder extends Seeder
     /**
      * Run the database seeds.
      */
+    use WithoutModelEvents;
+    
     public function run(): void
     {
         $kotaBengkulu = City::where('code', '17.71')->firstOrFail();
