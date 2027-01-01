@@ -51,6 +51,13 @@ return [
     */
 
     'channels' => [
+        'audit' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/audit.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'max_files' => env('LOG_AUDIT_DAYS', 90),
+            'formatter' => Monolog\Formatter\JsonFormatter::class,
+        ],
 
         'stack' => [
             'driver' => 'stack',
