@@ -193,4 +193,6 @@ Log aslinya satu baris per kejadian. Di atas dirapikan agar mudah dibaca.
 
 ### Screenshot hasil test
 
-(screenshot `php artisan test` ditambahkan di langkah berikutnya)
+Hasil `php artisan test` di komputer saya: 27 test lulus.
+
+![Hasil php artisan test](docs/test-hijau.png)
