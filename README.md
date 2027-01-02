@@ -165,3 +165,32 @@ Penghapusan memakai soft delete: data hanya ditandai di kolom `deleted_at`.
 ```json
 { "message": "Province is deleted." }
 ```
+
+
+## Tugas 4: Audit Log, Dokumentasi, dan Pengujian
+
+### Contoh baris audit log
+
+Diambil dari `storage/logs/audit-2027-01-01.log` di komputer saya, setelah admin mengubah nama city lewat `PATCH /api/cities/1`:
+
+```json
+{
+  "message": "city.updated",
+  "context": {
+    "user_id": 1,
+    "id": 1,
+    "changes": {
+      "name": { "old": "Kota Bengkulu Baru", "new": "Kota Bengkulu" }
+    }
+  },
+  "level_name": "INFO",
+  "datetime": "2027-01-01T10:59:47.943705+00:00",
+  "extra": { "request_id": "528ad18f-8c29-481e-93cf-d594c78b9b09" }
+}
+```
+
+Log aslinya satu baris per kejadian. Di atas dirapikan agar mudah dibaca.
+
+### Screenshot hasil test
+
+(screenshot `php artisan test` ditambahkan di langkah berikutnya)
